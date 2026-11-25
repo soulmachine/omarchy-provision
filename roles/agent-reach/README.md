@@ -28,4 +28,7 @@
   as a possible tampered release (DECISIONS Q8). The X channel also needs a Chrome extension
   click that a headless host never gets. To take it anyway after reviewing the release, add a
   mise include for `npm:@jackwener/opencli` with
-  `mise_opts: trust_policy_excludes=["@jackwener/opencli"]`.
+  `mise_opts: trust_policy_excludes=["@jackwener/opencli"]`.- **Its yt-dlp is left to upstream.** agent-reach runs its own pinned copy (`yt-dlp[default]==` an
+  exact version) through `sys.executable -m yt_dlp`, not the `yt-dlp` that the python role keeps
+  current. The role does not override that pin: agent-reach's updater would undo it, and upstream
+  tests only its pinned version. A newer copy arrives with an agent-reach release (macbook-provision Q319).
