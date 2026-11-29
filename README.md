@@ -147,7 +147,7 @@ pre-commit run --all-files
 | email | Himalaya 邮件 CLI 与 Proton Mail Bridge（pacman）+ ortie OAuth CLI（GitHub release 二进制，同 ubuntu-provision）；账号配置手工完成 |
 | tailscale | `omarchy-install-service-tailscale` + systemd `tailscaled`；若环境中有 `TAILSCALE_AUTH_KEY` 则自动 `tailscale up`，可选通过 OAuth client 关闭 key 过期 |
 | zellij | 终端复用器（pacman）；tag `terminal-multiplexer` |
-| tmux | 终端复用器（pacman）；tag `terminal-multiplexer`（`pacman` role 的基础包里也有，重复无害） |
+| tmux | 终端复用器：pacman 装 tmux 和编译依赖，再从 HEAD 编译到 `/usr/local`（OSC 7501 的 `pane_program_state`，super-advisor 的 tmux 模式需要它）；版本已是 `next-` 或 ≥ 3.9 时不编译（Q61）；tag `terminal-multiplexer`（`pacman` role 的基础包里也有，重复无害） |
 | herdr | Omarchy 自带的 pacman 包，本 role 只确认它在、装 herdr skill、在 `~/.bashrc` 加终端标题函数，并用 herdr-rename-hook skill 的 `install.sh` 接上 `/rename` 钩子（Claude Code 与 Codex 的 `/rename` 同步成 Herdr 的 agent、pane 和 tab 名）；tag `terminal-multiplexer` |
 | eza | 在 `~/.bashrc` 末尾（Omarchy rc 之后）重定义 `ls`、`lt`：没给路径时补 `.`。否则 eza 在非 tty 的 stdin 上会读 stdin 里的文件名，agent 的 shell 卡住或什么都不列。辅助函数叫 `eza_ls`，不以 `_` 开头，因为 Claude Code 的 shell 快照会丢掉 `_` 开头的函数 |
 | omarchy-cliproxy | 只在有 Agents bar（`/usr/bin/omarchy-agent-usage-update`）的网关主机（`~/.claude/settings.json` 里有 m2 写入的网关配置、没有原生 Claude 登录）上运行：装三个 Omarchy 补丁（`omarchy-agent` 启动器直接用经网关的 `claude`、`codex`、`copilot`；Agents bar 的 Claude、Codex 用量采集器读网关的用量文件）、打补丁脚本 `/usr/local/bin/omarchy-cliproxy-patch` 和 pacman hook（Omarchy 升级后重新打补丁；补丁打不上时在 play 末尾报错）；再装 systemd user timer `omarchy-cliproxy-usage.timer`，每 5 分钟 ssh 到 mac-mini-m2，从 stdin 运行 `cliproxy-usage-probe`，m2 只返回用量结果、不返回 token，写入 `~/.local/state/cliproxy/{claude,codex}-usage.json` 并刷新 Agents bar |

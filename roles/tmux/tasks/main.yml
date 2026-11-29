@@ -1,7 +1,41 @@
 ---
-# Omarchy installs tmux itself; the pacman role lists it too. This only asserts it.
-- name: Install tmux
+# tmux — terminal multiplexer. Omarchy installs tmux itself, and the pacman role lists it too; a
+# HEAD build in /usr/local/bin, which comes first on PATH, shadows it.
+#
+# super-advisor's tmux mode reads `#{pane_program_state}` (OSC 7501 program status), which no
+# stable tmux has yet: 3.8 lacks it, and HEAD (next-3.9) has it (DECISIONS Q61).
+# shortcut: a HEAD build never upgrades by itself; when tmux 3.9 is released, return this role to
+# the package manager alone (drop the build tasks).
+
+- name: Install tmux and its build dependencies
   become: true
   community.general.pacman:
-    name: tmux
+    name:
+      - tmux
+      - git
+      - base-devel
+      - libevent
+      - ncurses
     state: present
+
+- name: Read the tmux version
+  ansible.builtin.command: tmux -V
+  register: tmux_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Build tmux from HEAD into /usr/local
+  ansible.builtin.shell: |
+    set -e
+    mkdir -p ~/github.com/tmux && cd ~/github.com/tmux
+    [ -d tmux ] || git clone --depth 1 https://github.com/tmux/tmux.git
+    cd tmux && git pull -q --ff-only
+    sh autogen.sh && ./configure --prefix=/usr/local && make -j"$(nproc)" && sudo make install
+  args:
+    executable: /bin/bash
+  changed_when: true   # runs only when the gate below finds an old tmux
+  when: >-
+    tmux_version.rc != 0 or
+    (tmux_version.stdout is not search('next-')
+     and tmux_version.stdout | regex_search('[0-9]+\\.[0-9]+') is version('3.9', '<'))
