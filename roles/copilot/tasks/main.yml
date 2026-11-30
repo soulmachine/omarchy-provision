@@ -10,3 +10,14 @@
   vars:
     mise_tool: copilot
     mise_cmd: copilot
+
+# pam_env.conf lists mise's shims before ~/.local/bin, so non-interactive shells (`ssh host cmd`,
+# which reads ~/.bashrc through BASH_ENV) ran mise's copilot and skipped the gateway shim. This line
+# sits above ~/.bashrc's guard, after env-bootstrap. Interactive bash: the mise role's line after the rc.
+- name: Keep the gateway copilot shim ahead of mise's in non-interactive shells
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    regexp: '^export PATH="\$HOME/\.local/bin:\$PATH"\s+# copilot role'
+    line: 'export PATH="$HOME/.local/bin:$PATH"  # copilot role: gateway shim wins over the mise shim'
+    insertafter: 'default/bash/env-bootstrap'
+    state: present

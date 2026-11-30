@@ -630,3 +630,13 @@
 **Justification:** On 2026-11-30, Frank asked for `inherit=all` in the codex role and confirmed the grilled plan, which includes the sync. `blockinfile` would add a second `[shell_environment_policy]` header wherever the table already exists, which is invalid TOML. `ini_file` edits that one line, or appends the table.
 **Outcome:** applied
 **Ref:** `roles/codex/tasks/main.yml`; macbook-provision Q326
+
+## Q63 — copilot/path-order — tradeoff
+
+**Question:** Plain `copilot` in a non-interactive shell (ssh commands, daemons, `zsh -lc`, the Claude Code Bash tool) ran mise's copilot shim and skipped the cliproxy-tier gateway shim in `~/.local/bin`; on a host with a classic PAT in `GITHUB_TOKEN` it then refused to start. Where should the fix that puts `~/.local/bin` back in front live?
+**Options considered:** rewrite the mise role's shims line to `$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH` / a separate tagged line written by the copilot role, right after the mise line / leave the mise role's fix in place and only point to it from the copilot role
+**Chosen:** The copilot role writes `export PATH="$HOME/.local/bin:$PATH"  # copilot role: …` into `~/.bashrc` right after the `env-bootstrap` line, above the non-interactive guard.
+**Decided-by:** human ("add this fix to macbook-provision/roles/copilot", then a grill whose recommendations Frank accepted on 2026-11-30)
+**Justification:** Mirrors macbook-provision's entry for the same fix. `pam_env.conf` (owned by the `pam` package) lists mise's shims before `~/.local/bin`, and `ssh host cmd` reads `~/.bashrc` only above the guard (through `BASH_ENV`), so `ssh mac-mini-2018-omarchy 'command -v copilot'` returned mise's shim. The older interactive line after Omarchy's rc stays in the mise role. Not run on mac-mini-2018-omarchy yet: it gets the fix at its next provision run.
+**Outcome:** applied
+**Ref:** `roles/copilot/tasks/main.yml`
