@@ -2,7 +2,7 @@
 # Cline's CLI (npm `cline`) as a mise tool, like Omarchy's other npm CLIs: npm's global prefix here is the
 # root-owned /usr. No mise_cmd, so no ~/.local/bin stub; mise's shims serve `cline`. The mise role's `mise up` keeps
 # it current. `cliproxy-tier <host>` on mac-mini-m2 writes the gateway into cline's own
-# ~/.cline/data/settings/providers.json (coding-agent Q1304, ~/coding-agent/devops/cliproxyapi/gateway-policy.md).
+# ~/.cline/data/settings/providers.json (coding-agent Q1306, ~/coding-agent/devops/cliproxyapi/gateway-policy.md).
 - name: Ensure cline is installed through mise
   ansible.builtin.include_role:
     name: mise
