@@ -640,3 +640,13 @@
 **Justification:** Mirrors macbook-provision's entry for the same fix. `pam_env.conf` (owned by the `pam` package) lists mise's shims before `~/.local/bin`, and `ssh host cmd` reads `~/.bashrc` only above the guard (through `BASH_ENV`), so `ssh mac-mini-2018-omarchy 'command -v copilot'` returned mise's shim. The older interactive line after Omarchy's rc stays in the mise role. Not run on mac-mini-2018-omarchy yet: it gets the fix at its next provision run.
 **Outcome:** applied
 **Ref:** `roles/copilot/tasks/main.yml`
+
+## Q64 — interactive/upstream-shared-mcp — scope
+
+**Question:** Upstream macbook-provision adds `shared-mcp` (Q329): one loopback-HTTP google-workspace, jev and jev-chrome server per host as LaunchAgents, with Claude Code and the agent-sync Commons switched to them. Port it?
+**Options considered:** port it as systemd user units / no role
+**Chosen:** No role. README lists it with the roles not ported.
+**Decided-by:** agent
+**Justification:** Upstream gates the role to mac-mini-m6 and mac-mini-m2 by hostname, so it does nothing on mac-mini-2018-omarchy. Precedent Q24: a macOS-only role is not ported and is listed with the omitted roles. If an Omarchy host later needs the shared servers, port it then as systemd user units. ubuntu-provision records the same call as Q80.
+**Outcome:** applied
+**Ref:** (this commit); macbook-provision Q329; coding-agent Q1324
