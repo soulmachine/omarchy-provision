@@ -1,0 +1,9 @@
+---
+# One board for the fleet: `vb serve` on mac-mini-2018-omarchy, on 127.0.0.1:4100 only, behind
+# `tailscale serve --https=4100` (coding-agent Q1412). `vb serve` cannot listen on another
+# address, and it checks the Host header, so every client uses this one URL.
+vercel_board_server: mac-mini-2018-omarchy
+vercel_board_host: mac-mini-2018-omarchy.tail6a15b.ts.net
+vercel_board_port: 4100
+vercel_board_url: "https://{{ vercel_board_host }}:{{ vercel_board_port }}/api/board"
+vercel_board_dir: "{{ lookup('env', 'HOME') }}/.local/share/vercel-board"

@@ -1,0 +1,70 @@
+---
+- name: Install the board unit
+  ansible.builtin.template:
+    src: vercel-board.service.j2
+    dest: "{{ lookup('env', 'HOME') }}/.config/systemd/user/vercel-board.service"
+    mode: "0644"
+  register: vercel_board_unit
+
+# A running server keeps the code it started on. Restart once per upgrade: the version the
+# last start ran is kept in a stamp next to the data, and compared with mise's active one.
+- name: Read the installed board version
+  ansible.builtin.command: mise ls --json
+  register: vercel_board_mise_ls
+  changed_when: false
+  check_mode: false
+
+- name: Read the version the server last started on
+  ansible.builtin.slurp:
+    src: "{{ vercel_board_dir }}/.vb-version"
+  register: vercel_board_stamp
+  failed_when: false
+  check_mode: false
+
+- name: Decide whether the server must restart
+  ansible.builtin.set_fact:
+    vercel_board_version: >-
+      {{ (vercel_board_mise_ls.stdout | from_json)['npm:@vercel/board'] | default([])
+         | selectattr('active') | map(attribute='version') | join(',') }}
+    vercel_board_restart: >-
+      {{ vercel_board_unit is changed
+         or (vercel_board_stamp.content | default('') | b64decode | trim)
+            != ((vercel_board_mise_ls.stdout | from_json)['npm:@vercel/board'] | default([])
+                | selectattr('active') | map(attribute='version') | join(',')) }}
+
+# A restart drops scheduled messages that are still pending, so only for the two changes above.
+- name: Run the board server
+  ansible.builtin.systemd_service:
+    name: vercel-board
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if vercel_board_restart | bool else 'started' }}"
+  when: not (ansible_check_mode and vercel_board_unit is changed)
+
+- name: Wait for the server on 127.0.0.1:{{ vercel_board_port }}
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ vercel_board_port }}"
+    timeout: 90
+  when: not ansible_check_mode
+
+- name: Record the version the server started on
+  ansible.builtin.copy:
+    dest: "{{ vercel_board_dir }}/.vb-version"
+    content: "{{ vercel_board_version | trim }}\n"
+    mode: "0600"
+  when: vercel_board_restart | bool
+
+# tailscale serve keeps its config across restarts; re-assert it in case someone turned it off.
+# Operator is $USER (tailscale role), so no sudo.
+- name: Read the tailscale serve config
+  ansible.builtin.command: tailscale serve status
+  register: vercel_board_serve
+  changed_when: false
+  check_mode: false
+
+- name: Share the board on the tailnet
+  ansible.builtin.command: tailscale serve --bg --https={{ vercel_board_port }} http://127.0.0.1:{{ vercel_board_port }}
+  when: (':' ~ vercel_board_port ~ ' ') not in vercel_board_serve.stdout
+  changed_when: true

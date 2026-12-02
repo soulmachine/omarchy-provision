@@ -1,0 +1,27 @@
+---
+# The board CLI and BOARD_URL on every host; the server too on vercel_board_server
+# (coding-agent Q1412, devops/vercel-board/README.md there). `mise up` upgrades the CLI.
+- name: Ensure the board CLI is installed through mise
+  ansible.builtin.include_role:
+    name: mise
+    tasks_from: tool
+  vars:
+    mise_tool: "npm:@vercel/board"
+    mise_cmd: vb
+
+# Above the interactive guard, so non-interactive shells and agent tool shells get it too.
+- name: Export BOARD_URL in ~/.bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    marker: "# --- {mark} ---"
+    marker_begin: "vercel-board (managed)"
+    marker_end: "end vercel-board"
+    insertbefore: '^\[\[ \$- != \*i\* \]\] && return$'
+    create: true
+    mode: "0600"
+    validate: bash -n %s
+    block: export BOARD_URL={{ vercel_board_url }}
+
+- name: Run the board server
+  ansible.builtin.include_tasks: server.yml
+  when: ansible_facts['hostname'] == vercel_board_server

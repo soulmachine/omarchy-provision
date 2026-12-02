@@ -49,6 +49,8 @@
     - hermes
     - browseros-neo
     - hindsight
+    - role: vercel-board
+      tags: [vercel-board]
     - ponytail
     - pstack
     - role: paseo

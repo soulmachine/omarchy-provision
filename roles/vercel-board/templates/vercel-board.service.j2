@@ -1,0 +1,12 @@
+[Unit]
+Description=vercel/board fleet board (vb serve, coding-agent Q1412)
+
+[Service]
+# bash -lc finds `vb` (mise's stub) by name, so every start runs the install that is current.
+# 127.0.0.1 only; tailscale serve puts it on the tailnet as {{ vercel_board_host }}:{{ vercel_board_port }}.
+ExecStart=/bin/bash -lc 'exec vb serve --no-open --port {{ vercel_board_port }} --dir {{ vercel_board_dir }} --tailscale {{ vercel_board_host }}:{{ vercel_board_port }}'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
