@@ -79,12 +79,12 @@ ansible-playbook main.yml --check
 ### 5. 可选：启用 pre-commit 检查
 
 ```bash
-pre-commit install
+GIT_CONFIG_GLOBAL=/dev/null pre-commit install
 ```
 
 仓库自带三条 `repo: local` 检查，和 macbook-provision 相同：`ansible-lint`（production profile）、`DECISIONS.md` 编号连续性、README role 表与 `main.yml` 的顺序一致性。
 
-`pre-commit install` 写入的是 `.git/hooks/pre-commit`，**git 不携带这个文件**，所以每个 clone 都要各自执行一次。想手工跑一遍全部检查：
+`pre-commit install` 写入的是 `.git/hooks/pre-commit`，**git 不携带这个文件**，所以每个 clone 都要各自执行一次。`git-hooks` role 设了全局 `core.hooksPath`，pre-commit 见到它会拒绝安装（"Cowardly refusing"），所以用 `GIT_CONFIG_GLOBAL=/dev/null` 让它看不到全局配置；装好的 `.git/hooks/pre-commit` 仍由全局 hook 转交执行（Q68）。想手工跑一遍全部检查：
 
 ```bash
 pre-commit run --all-files
@@ -104,6 +104,7 @@ pre-commit run --all-files
 | dotenv | 不装任何软件；把 `.env` 以托管块写入 `~/.bashrc` 的交互守卫之上，让非交互式 shell（`ssh host 'bash -lc cmd'`、git hook、cron）也能读到其中的变量 |
 | uv | Python 包与工具管理器（Omarchy 的 mise 工具）；bash 补全写入 `~/.bashrc` |
 | python | 用 uv 安装 Python 命令行工具：yamllint、ansible-lint（带 `--with ansible`）、ruff、pre-commit、httpie、pgcli（依赖 uv） |
+| git-hooks | 全局 `core.hooksPath` 指向 `~/.config/git/hooks`：一个脚本链接成每个 hook 名；`pre-commit` 对暂存的 `.py` 文件跑 `uvx ty check --ignore import-not-found`，有错误就拦下提交（`--no-verify` 跳过），uvx 或 ty 跑不起来时只警告放行；每个 hook 名随后交给仓库自己的 `.git/hooks/<名>`，有 LFS 对象的仓库交给 `git lfs`（Q68） |
 | mise | mise 本身是 Omarchy 的 pacman 包 `mise-bin`，不能 `self-update`；本 role 跑**一次** `mise up` 升级全部 mise 工具（和 `omarchy-update` 调用的是同一条命令），各工具 role 只在工具缺失时安装 |
 | go | Go（mise） |
 | nodejs | Node.js（mise，`latest` 而非 LTS，与 Omarchy 自身一致） |

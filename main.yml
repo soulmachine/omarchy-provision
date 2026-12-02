@@ -17,6 +17,7 @@
     - dotenv
     - uv
     - python
+    - git-hooks
     - mise
     - go
     - nodejs
