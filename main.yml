@@ -52,6 +52,7 @@
     - role: vercel-board
       tags: [vercel-board]
     - reason-network
+    - reason-network-relay
     - ponytail
     - pstack
     - role: paseo
