@@ -42,7 +42,7 @@
         marker: "# --- {mark} ---"
         marker_begin: "reason-network (managed)"
         marker_end: "end reason-network"
-        insertbefore: '^case \$- in'
+        insertbefore: '^\[\[ \$- != \*i\* \]\] && return$'
         create: true
         mode: "0600"
         validate: bash -n %s
