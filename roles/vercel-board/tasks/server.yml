@@ -71,7 +71,7 @@
 
 # Agent avatars on the board's own address: the board takes only https avatar URLs, and every board
 # viewer already reaches :4100. Served from the coding-agent clone, which the hourly sync keeps
-# current (coding-agent Q1420).
+# current (coding-agent Q1448).
 - name: Serve the agent avatars beside the board
   ansible.builtin.command: >-
     tailscale serve --bg --https={{ vercel_board_port }} --set-path /fleet-avatars
