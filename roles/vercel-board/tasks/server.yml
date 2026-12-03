@@ -76,5 +76,6 @@
   ansible.builtin.command: >-
     tailscale serve --bg --https={{ vercel_board_port }} --set-path /fleet-avatars
     {{ lookup('env', 'HOME') }}/coding-agent/devops/vercel-board/avatars
+  become: true # serving a folder needs root, unlike the proxy above
   when: "'/fleet-avatars' not in vercel_board_serve.stdout"
   changed_when: true
