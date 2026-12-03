@@ -34,3 +34,12 @@ repos:
         language: script
         pass_filenames: false
         files: ^(README\.md|main\.yml|roles/)
+
+      # The retrust helper rewrites ~/.codex/config.toml by hand. The self-test pins that a
+      # table's `enabled` line survives a re-trust and that a stale hooks.json trust is dropped.
+      - id: codex-retrust-self-test
+        name: codex-plugin-retrust self-test
+        entry: python3 roles/codex/files/codex-plugin-retrust.py --self-test
+        language: system
+        pass_filenames: false
+        files: ^roles/codex/
