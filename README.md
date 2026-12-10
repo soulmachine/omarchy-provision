@@ -151,6 +151,7 @@ pre-commit run --all-files
 | godaddy | GoDaddy 官方 CLI `gddy`（上游 install.sh 校验 sha256 后装入 `~/.local/bin`，按 `gddy update apply` 返回的 previousVersion/newVersion 差异更新）+ 官方 Claude Code 插件 [`gddy@godaddy`](https://github.com/godaddy/cli)（依赖 claude-code） |
 | multica-cli | 官方安装脚本，同 ubuntu-provision |
 | dolt | [Dolt](https://github.com/dolthub/dolt)（可分支、合并的 SQL 数据库）：pacman `extra/dolt` |
+| deslop-please | [deslop-please](https://github.com/deterministic-machines/deslop-please) 代码结构 linter（深模块、窄接口）：上游 install.sh 校验 release 的 sha256 后装入 `~/.local/bin`；没有自更新，有新 release 时本 role 重新安装 |
 | purelymail | 同 ubuntu-provision；token 手工放在 `~/.profile`，`~/.bash_profile` 已加一行 source 它 |
 | email | Himalaya 邮件 CLI 与 Proton Mail Bridge（pacman）+ ortie OAuth CLI（GitHub release 二进制，同 ubuntu-provision）；账号配置手工完成 |
 | tailscale | `omarchy-install-service-tailscale` + systemd `tailscaled`；若环境中有 `TAILSCALE_AUTH_KEY` 则自动 `tailscale up`，可选通过 OAuth client 关闭 key 过期 |
