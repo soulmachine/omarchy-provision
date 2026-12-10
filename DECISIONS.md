@@ -757,3 +757,14 @@
 **Outcome:** applied
 **Ref:** upstream Q345, Q346; this repo's Q73
 **Supersedes:** Q73 — its outcome only
+
+## Q75 — cua/port-with-spaces-app — port
+
+**Question:** Port upstream's `cua` role (Q10 left it out as having no Linux build; upstream now ships Linux builds of the app, CLI and cua-driver). Upstream installs only cua-driver, starts its daemon and checks macOS TCC; Frank also wants the Cua Spaces app.
+**Options considered:** driver only / driver plus CLI / driver plus the full app; for the driver, upstream's installer or AUR `cua-driver-bin` (maintainer not verified as official)
+**Chosen:** A `cua` role after `playwright-cli`, on hosts with a session `.desktop` file and `graphical.target` only. It installs `fuse2` and the latest Cua Spaces AppImage from upstream's `release-artifacts.json` to `~/.local/bin/cua-spaces` (sha256-checked, so it downloads only when the bytes differ) with a launcher entry, turns off the app's own updater and deletes any update it downloaded. The AppImage keeps its CLI inside the image, so `install.sh --cli-only --yes --no-onboarding --no-host --no-modify-path` installs `~/.local/bin/cua` when its version trails the manifest. cua-driver comes from upstream's installer (`CUA_DRIVER_NO_TEST`, `CUA_DRIVER_NO_MODIFY_PATH`) and updates with `update --apply` on a version diff. `CUA_DRIVER_RS_ENABLE_WAYLAND=1` goes in `~/.config/environment.d/cua-driver.conf` and above the `.bashrc` guard (the second line there after the dotenv block), so a driver started by the session or over ssh both get Wayland. `cua connect setup` (plain and `--cua-driver`, `--mcp-command` in `~/.local/bin`, no `--force`) writes MCP entries and skills when a version changed, the ledger is missing or it names other commands. Sign-in stays manual; post_tasks warns without failing. Dropped: TCC, Apple `container`, the daemon start, `/dev/uinput`, the experimental Hyprland plugin (no background input on Hyprland without it).
+**Decided-by:** human (grilling session with Frank, 2026-12-10)
+**Justification:** Three exceptions to Q2's "no tool's own updater": the AppImage re-download (precedent Q20), the CLI install.sh and `cua-driver update --apply`. Nothing else upgrades them: omarchy-update covers pacman, AUR and mise only. Same design as ubuntu-provision Q92.
+**Outcome:** applied
+**Ref:** (this commit); Q2, Q10, Q20; ubuntu-provision Q92; upstream roles/cua
+**Supersedes:** Q10 — for cua only

@@ -5,7 +5,7 @@
   become: false
 
   # The macbook-provision order minus the roles Omarchy makes moot (host-facts, shell,
-  # omarchy), the ones with no Linux build (apple-container, cua, cmux, moshi, cc-switch) and
+  # omarchy), the ones with no Linux build (apple-container, cmux, moshi, cc-switch) and
   # the ones a headless host has no use for (kimi-code; DECISIONS Q10).
   # Of the agents Omarchy offers, Cursor CLI and Muse Code are left out: they cannot reach
   # CLIProxyAPI (DECISIONS Q11).
@@ -45,6 +45,7 @@
     - agent-reach
     - playwright
     - playwright-cli
+    - cua
     - agent-desktop
     - hermes
     - browseros-neo
@@ -143,3 +144,9 @@
         msg: "{{ orca_serve_down }}"
       when: orca_serve_down is defined
       tags: [agent-multiplexer]
+
+    # A warning, not a failure: sign-in needs a human, and the rest of cua works without it (Q75).
+    - name: Warn that this host is not in a Cua account
+      ansible.builtin.debug:
+        msg: "{{ cua_host_not_enrolled }}"
+      when: cua_host_not_enrolled is defined

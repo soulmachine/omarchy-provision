@@ -1,0 +1,16 @@
+---
+cua_home: "{{ lookup('env', 'HOME') }}"
+cua_bin: "{{ cua_home }}/.local/bin/cua"
+cua_driver_bin: "{{ cua_home }}/.local/bin/cua-driver"
+# Same path upstream's install.sh uses for the AppImage.
+cua_appimage: "{{ cua_home }}/.local/bin/cua-spaces"
+# Upstream's own manifest: the latest app and CLI versions, with a sha256 per artifact.
+cua_manifest_url: https://github.com/trycua/cua/releases/download/cua-install-latest/release-artifacts.json
+cua_install_url: https://cua.ai/install.sh
+cua_driver_install_url: https://cua.ai/driver/install.sh
+# A pipe, not facts: an `include_role` run gathers none, and the control node is this host.
+cua_platform: "linux-{{ 'arm64' if lookup('pipe', 'uname -m') in ['aarch64', 'arm64'] else 'x64' }}"
+cua_app_settings: "{{ cua_home }}/.config/Cua Spaces/settings.json"
+cua_app_pending: "{{ cua_home }}/.cache/cua-spaces-updater/pending"
+cua_agent_setup_ledger: "{{ cua_home }}/.cua/agent-setup.json"
+cua_host_json: "{{ cua_home }}/.cua/host/host.json"

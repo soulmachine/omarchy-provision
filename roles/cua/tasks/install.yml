@@ -1,0 +1,216 @@
+---
+# --- the Cua Spaces app ----------------------------------------------------------
+# Upstream's AppImage: there is no Arch or AUR package. Nothing else upgrades an AppImage, so this
+# role does, like browseros-neo (Q20); the app's own updater is turned off below (Q75).
+- name: Install fuse2 for the AppImage runtime
+  become: true
+  community.general.pacman:
+    name: fuse2
+    state: present
+
+- name: Read upstream's release manifest
+  ansible.builtin.uri:
+    url: "{{ cua_manifest_url }}"
+    return_content: true
+  register: cua_manifest
+  # Served as application/octet-stream, so uri leaves .json empty; the next task parses it.
+  check_mode: false
+
+- name: Pick the app's AppImage and the CLI version from the manifest
+  ansible.builtin.set_fact:
+    cua_app_appimage: >-
+      {{ (cua_manifest.content | from_json).artifacts
+         | selectattr('component', 'equalto', 'app')
+         | selectattr('platform', 'equalto', cua_platform)
+         | selectattr('kind', 'equalto', 'appimage') | first }}
+    cua_cli_latest: "{{ (cua_manifest.content | from_json).versions.cli }}"
+
+# The checksum makes this idempotent: get_url downloads only when the file's bytes differ.
+- name: Install or upgrade the Cua Spaces AppImage
+  ansible.builtin.get_url:
+    url: "{{ cua_app_appimage.url }}"
+    dest: "{{ cua_appimage }}"
+    checksum: "sha256:{{ cua_app_appimage.sha256 }}"
+    mode: "0755"
+  register: cua_app_download
+
+# Puts the app in Omarchy's app launcher, as upstream's install.sh does.
+- name: Add Cua Spaces to the app launcher
+  ansible.builtin.copy:
+    dest: "{{ cua_home }}/.local/share/applications/cua-spaces.desktop"
+    mode: "0644"
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Cua Spaces
+      Comment=Isolated computers for agents
+      Exec={{ cua_appimage }} %U
+      Terminal=false
+      Categories=Development;
+
+- name: Remove an update the app already downloaded
+  ansible.builtin.file:
+    path: "{{ cua_app_pending }}"
+    state: absent
+
+- name: Read the app's settings
+  ansible.builtin.slurp:
+    src: "{{ cua_app_settings }}"
+  register: cua_app_settings_raw
+  failed_when: false
+
+- name: Create the app's settings folder
+  ansible.builtin.file:
+    path: "{{ cua_app_settings | dirname }}"
+    state: directory
+    mode: "0700"
+
+# `e30=` is base64 `{}`, for an app that has not run yet.
+- name: Turn off the app's own updater
+  ansible.builtin.copy:
+    dest: "{{ cua_app_settings }}"
+    content: "{{ _settings | combine({'autoUpdate': false, 'autoInstall': false}) | to_nice_json(indent=2) }}\n"
+    mode: "0600"
+  vars:
+    _settings: "{{ (cua_app_settings_raw.content | default('e30=') | b64decode | trim or '{}') | from_json }}"
+  when: _settings.autoUpdate | default(true) or _settings.autoInstall | default(true)
+
+# --- the cua CLI ------------------------------------------------------------------
+# The AppImage keeps its CLI inside the image, mounted only while the app runs, so the CLI comes
+# from upstream's tarball through install.sh. It never downgrades a newer cua.
+- name: Read the installed cua CLI version
+  ansible.builtin.shell: set -o pipefail; {{ cua_bin }} --version | awk '{print $2}'
+  args:
+    executable: /bin/bash
+  register: cua_cli_before
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install or upgrade the cua CLI
+  ansible.builtin.shell: >-
+    set -o pipefail; curl -fsSL {{ cua_install_url }}
+    | sh -s -- --cli-only --yes --no-onboarding --no-host --no-modify-path
+  args:
+    executable: /bin/bash
+  changed_when: false
+  when: cua_cli_before.stdout != cua_cli_latest
+
+- name: Check whether the cua CLI changed
+  ansible.builtin.shell: set -o pipefail; {{ cua_bin }} --version | awk '{print $2}'
+  args:
+    executable: /bin/bash
+  register: cua_cli_after
+  changed_when: cua_cli_after.stdout != cua_cli_before.stdout
+  check_mode: false
+
+# --- cua-driver ---------------------------------------------------------------------
+# Both the installer and `cua-driver update --apply` (which re-runs `curl | bash` with no flags)
+# read these: no self-test, which needs a display an ssh run lacks, and no ~/.bashrc edit,
+# since ~/.local/bin is already on PATH. Its own updater is an exception to Q2, logged in Q75.
+- name: Install cua-driver
+  ansible.builtin.shell: set -o pipefail; curl -fsSL {{ cua_driver_install_url }} | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ cua_driver_bin }}"
+  environment: &cua_driver_env
+    CUA_DRIVER_NO_TEST: "1"
+    CUA_DRIVER_NO_MODIFY_PATH: "1"
+
+- name: Record the cua-driver version before updating
+  ansible.builtin.command: "{{ cua_driver_bin }} --version"
+  register: cua_driver_before
+  changed_when: false
+  check_mode: false
+
+- name: Update cua-driver
+  ansible.builtin.command: "{{ cua_driver_bin }} update --apply"
+  environment: *cua_driver_env
+  register: cua_driver_update
+  changed_when: false
+  failed_when: false
+
+- name: Warn that cua-driver could not check for an update
+  ansible.builtin.debug:
+    msg: "`cua-driver update --apply` exited {{ cua_driver_update.rc }}: {{ cua_driver_update.stderr | default('') | trim }}"
+  when: cua_driver_update.rc | default(0) != 0
+
+- name: Check whether cua-driver was updated
+  ansible.builtin.command: "{{ cua_driver_bin }} --version"
+  register: cua_driver_after
+  changed_when: cua_driver_after.stdout != cua_driver_before.stdout
+  check_mode: false
+
+# Hyprland is Wayland, and the driver uses its Wayland backends only with this set in the
+# daemon's own environment: environment.d for what the desktop session starts, and ~/.bashrc
+# above Omarchy's interactive guard for an agent started over ssh (Q75).
+- name: Enable cua-driver's Wayland support for the desktop session
+  ansible.builtin.copy:
+    dest: "{{ cua_home }}/.config/environment.d/cua-driver.conf"
+    content: "CUA_DRIVER_RS_ENABLE_WAYLAND=1\n"
+    mode: "0644"
+
+- name: Enable cua-driver's Wayland support for every shell
+  ansible.builtin.lineinfile:
+    path: "{{ cua_home }}/.bashrc"
+    regexp: '^export CUA_DRIVER_RS_ENABLE_WAYLAND='
+    line: "export CUA_DRIVER_RS_ENABLE_WAYLAND=1  # cua role"
+    insertbefore: '^\[\[ \$- != \*i\* \]\] && return$'
+
+# --- MCP entries and skills in every agent ------------------------------------------------
+# Re-run only when something new could change what they write. No --force: a skill folder
+# the skills role (agent-sync) put there stays.
+- name: Read the agent-setup ledger before connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_before
+
+# The driver installer points its MCP entries at a versioned release folder; the ledger records
+# the command each entry runs.
+- name: Read the agent-setup ledger's MCP commands
+  ansible.builtin.slurp:
+    src: "{{ cua_agent_setup_ledger }}"
+  register: cua_ledger_raw
+  failed_when: false
+
+- name: Connect cua and cua-driver to every agent
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - "{{ cua_bin }} connect setup --agents all --yes --mcp-command {{ cua_bin }}"
+    - "{{ cua_bin }} connect setup --cua-driver --agents all --yes --mcp-command {{ cua_driver_bin }}"
+  changed_when: false
+  when: >-
+    not cua_ledger_before.stat.exists
+    or ('"' ~ cua_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or ('"' ~ cua_driver_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or cua_app_download.changed
+    or cua_cli_after.stdout != cua_cli_before.stdout
+    or cua_driver_after.stdout != cua_driver_before.stdout
+
+- name: Read the agent-setup ledger after connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_after
+  changed_when: cua_ledger_after.stat.checksum | default('') != cua_ledger_before.stat.checksum | default('')
+
+# --- sign-in --------------------------------------------------------------------------
+# `cua auth login` needs a browser or a device code, and `cua host setup` a one-time pair code,
+# so a human finishes this. main.yml's post_tasks repeat the warning; it does not fail the play.
+- name: Check whether this host is in a Cua account
+  ansible.builtin.stat:
+    path: "{{ cua_host_json }}"
+  register: cua_host
+
+- name: Record that this host is not in a Cua account
+  ansible.builtin.set_fact:
+    cua_host_not_enrolled: >-
+      This host is not in a Cua account. Run `cua auth login --remote && cua host setup`
+      (or `cua host setup --pair <code>` with a code from `cua host pair` on an enrolled device).
+  when: not cua_host.stat.exists
+
+- name: Report that this host is not in a Cua account
+  ansible.builtin.debug:
+    msg: "{{ cua_host_not_enrolled }}"
+  when: not cua_host.stat.exists
