@@ -144,6 +144,12 @@
 # Hyprland is Wayland, and the driver uses its Wayland backends only with this set in the
 # daemon's own environment: environment.d for what the desktop session starts, and ~/.bashrc
 # above Omarchy's interactive guard for an agent started over ssh (Q75).
+- name: Create the environment.d folder
+  ansible.builtin.file:
+    path: "{{ cua_home }}/.config/environment.d"
+    state: directory
+    mode: "0755"
+
 - name: Enable cua-driver's Wayland support for the desktop session
   ansible.builtin.copy:
     dest: "{{ cua_home }}/.config/environment.d/cua-driver.conf"
