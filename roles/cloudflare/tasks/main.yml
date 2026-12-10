@@ -29,6 +29,20 @@
     path: "{{ lookup('env', 'HOME') }}/.local/bin/cf"
     state: absent
 
+# The script it writes calls `cf` at Tab time, so it never goes stale and one install is enough.
+- name: Install cf bash completion
+  ansible.builtin.command: cf complete bash --install
+  args:
+    creates: "{{ lookup('env', 'HOME') }}/.config/cloudflare/completions/cf.bash"
+
+- name: Source cf bash completion from .bashrc
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    line: "[ -f ~/.config/cloudflare/completions/cf.bash ] && source ~/.config/cloudflare/completions/cf.bash"
+    regexp: cloudflare/completions/cf\.bash
+    create: true
+    mode: "0644"
+
 # The Cloudflare skills are installed by the `skills` role, which lists
 # cloudflare/skills in skills_sources and re-fetches it every play. They lived here
 # behind a `creates:` sentinel, which froze all 8 at 2026-07-02.
