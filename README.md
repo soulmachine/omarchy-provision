@@ -125,7 +125,7 @@ pre-commit run --all-files
 | dima | Dim 的 Rust CLI（mise 工具 `npm:dimcode-alpha`，这里 npm 的全局目录是 root 的 `/usr`；不写 stub，`dima` 来自 mise shims）；`dima` 本身经网关（`cliproxy-tier` 把网关写进 dima 自己的存储 `~/.dimcode-alpha`，作为它的 Custom Provider），Dim OAuth 登录在同一个 `/models` 里选（coding-agent Q1046）（依赖 nodejs） |
 | cline | Cline 的 CLI（mise 工具 `npm:cline`；不写 stub，`cline` 来自 mise shims）；`cline` 本身经网关（`cliproxy-tier` 把网关写进 `~/.cline/data/settings/providers.json`），`cline -P cline` 用 Cline 账号登录，到下一次 `cliproxy-tier` 为止（coding-agent Q1306） |
 | grok | Grok CLI（Omarchy 的 mise 工具 `npm:@xai-official/grok`）；`grok` 本身经网关（`cliproxy-tier` 把网关配置写入 `~/.grok`），用 xAI 登录时用 `grok-origin`（`~/.grok-origin`）（依赖 nodejs） |
-| antigravity | Google Antigravity CLI（命令 `agy`，通过官方 antigravity.google 脚本安装到 `~/.local/bin/agy`，之后由 agy 在后台自更新） |
+| antigravity | Google Antigravity CLI（命令 `agy`）：官方 antigravity.google 脚本装到 `~/.local/share/antigravity-cli/bin/agy`（之后由 agy 在后台自更新），删掉安装器加进 shell 配置的 PATH 行，`~/.local/bin/agy` 链接到它；`cliproxy-tier` 把这个链接换成网关 shim，用 Google 登录时用 `agy-origin`（coding-agent Q1552） |
 | openclaw | OpenClaw：`omarchy-install-openclaw-cli`（pacman `openclaw`）；onboarding 由 m2 上的 `cliproxy-tier` 负责，未 onboarding 时只打印提示；daemon 跑的 Node 或 OpenClaw 版本过期时用 `openclaw gateway install --force` 重写并重启 |
 | dsh | DeepSeek Harness（mise 工具 `npm:@deepseek-ai/dsh`，另装 mise 工具 `pnpm`，因为 `dsh plugin` 靠 PATH 上的 pnpm 装插件）；按 `roles/dsh/vars/main.yml` 每次对 `web`、`tui` 两个 profile 的每个 npm 插件跑 `dsh plugin --profile <p> add <spec>@latest`：缺的就装，旧的就升级，且都经过 dsh 的兼容性检查（`update` 不检查）；git 插件 `dsh-purge`（上游 `github:HunYiSage/dsh-purge`；`mmparko` 镜像停在 1.1.71，其 `{{cwd}}` 在 dsh 0.2.1-rc.2 上让每轮对话失败）装好后改用 `update dsh-purge` 拉到分支最新提交，其 postinstall 由 profile 的 `pnpm-workspace.yaml` 里 `allowBuilds: {dsh-purge: false}` 跳过（`dsh plugin add` 自己会把它加进 bundles；profile 层 `cordis.patch.yml` 里的本体 insert 由插件在每次 dsh 启动时自己补上）。按 `pnpm-lock.yaml` 前后校验和判断变更（不到一天的新版本被 pnpm 的 minimumReleaseAge 挡住，下次再装）。dsh 拒绝的插件（如与当前 dsh 不兼容的 `dsh-find-plugin`，或要求更新 dsh 的插件新版本）只打印警告并保留已装版本，等兼容版本发布后自动装上 |
 | agent-sync | GitHub release 的二进制放到 `~/.local/bin/agent-sync`（AUR 只有过期的 0.1.0）；把 `~/.agents/` 扇出到各 agent；并托管每晚 02:17 的 `agent-sync sync` cron |
@@ -191,7 +191,7 @@ macbook-provision 里没有移植的 role：`host-facts`、`shell`、`omarchy`�
 | dima | mise `npm:dimcode-alpha` | mise shim，没有 stub |
 | cline | mise `npm:cline` | mise shim，没有 stub；默认经网关 |
 | grok | mise `npm:@xai-official/grok` | stub `~/.local/bin/grok`；首次运行时原生二进制下载到 `~/.grok/bin`；默认经网关 |
-| antigravity | 官方 `install.sh`（curl \| bash） | `~/.local/bin/agy`，命令是 **`agy`**，后台自更新 |
+| antigravity | 官方 `install.sh`（curl \| bash，`--dir`） | `~/.local/share/antigravity-cli/bin/agy`，命令是 **`agy`**，后台自更新；`~/.local/bin/agy` 是链接或 `cliproxy-tier` 的网关 shim，用 Google 登录时用 `agy-origin` |
 | openclaw | `omarchy-install-openclaw-cli`（pacman `openclaw`） | `/usr/bin/openclaw` |
 | dsh | mise `npm:@deepseek-ai/dsh`（加 `pnpm`） | stub `~/.local/bin/dsh`；插件在 `~/.dsh/profiles/<profile>/` |
 | agent-desktop | mise `npm:agent-desktop[allow_builds=agent-desktop]` | stub `~/.local/bin/agent-desktop` |
