@@ -1,0 +1,8 @@
+---
+# dolt (https://github.com/dolthub/dolt) is in Arch's extra repo, so pacman installs
+# it and omarchy-update upgrades it, as docs/writing-roles.md requires.
+- name: Install dolt
+  become: true
+  community.general.pacman:
+    name: dolt
+    state: present
