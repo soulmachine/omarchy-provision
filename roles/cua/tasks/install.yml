@@ -104,6 +104,14 @@
   changed_when: cua_cli_after.stdout != cua_cli_before.stdout
   check_mode: false
 
+# After the CLI step, so the daemon is stopped by the CLI that will start the next one. Not a
+# handler: it must run before `cua connect` below, not at the end of the play.
+- name: Restart the upgraded app and its daemon # noqa: no-handler
+  ansible.builtin.include_tasks: restart.yml
+  vars:
+    cua_app_exec: "{{ cua_appimage }}"
+  when: cua_app_download.changed
+
 # --- cua-driver ---------------------------------------------------------------------
 # Both the installer and `cua-driver update --apply` (which re-runs `curl | bash` with no flags)
 # read these: no self-test, which needs a display an ssh run lacks, and no ~/.bashrc edit,
