@@ -67,15 +67,18 @@
 # The default model is always files/settings.json's (coding-agent Q1050).
 # The Hindsight extension (roles/hindsight's installer adds it) is kept, or the
 # hindsight role would re-run its installer on every play.
+# Omarchy's own pi package (extensions/omarchy, linked by omarchy-agent-pi-defaults) registers a
+# web_search tool too, and pi refuses to start on the clash with pi-web-access's: its
+# web-search.ts is excluded, the rest of Omarchy's package stays (coding-agent Q1562).
 - name: Install pi settings
   ansible.builtin.copy:
-    content: "{{ lookup('file', 'settings.json') | from_json | combine(pi_hindsight) | to_nice_json(indent=2, sort_keys=false) }}\n"
+    content: "{{ lookup('file', 'settings.json') | from_json | combine({'extensions': pi_extensions}) | to_nice_json(indent=2, sort_keys=false) }}\n"
     dest: "{{ lookup('env', 'HOME') }}/.pi/agent/settings.json"
     mode: "0644"
   vars:
     pi_old: "{{ (pi_settings_raw.content | b64decode | from_json) if pi_settings_raw.content is defined else {} }}"
     pi_hindsight_ext: "{{ pi_old.extensions | default([]) | select('search', '/\\.hindsight/coding-agents/') | list }}"
-    pi_hindsight: "{{ {'extensions': pi_hindsight_ext} if pi_hindsight_ext else {} }}"
+    pi_extensions: "{{ pi_hindsight_ext + ['-' ~ lookup('env', 'HOME') ~ '/.pi/agent/extensions/omarchy/extensions/web-search.ts'] }}"
 
 # Every `packages` entry in files/settings.json is installed and refreshed here,
 # so no other role carries a `pi install`. `pi update --extension <source>`
